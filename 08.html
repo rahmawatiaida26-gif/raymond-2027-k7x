@@ -1,0 +1,28 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agustus 2027 💛</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f1e9;font-family:Georgia,serif;color:#3d3a35;padding:20px}
+.card{max-width:420px;width:100%;background:#fffdf8;border-radius:20px;padding:32px 26px;box-shadow:0 8px 30px #0001;text-align:center}
+.m{letter-spacing:.3em;font-size:12px;color:#b59a5b;text-transform:uppercase}h1{margin:6px 0 2px;font-weight:400;font-size:30px}
+.t{font-style:italic;color:#8a8478;font-size:14px;margin-bottom:20px}p.msg{line-height:1.8;text-align:left;font-size:16px}
+.v{margin-top:24px;border:2px dashed #e0c25a;background:#fff8d8;border-radius:14px;padding:16px}.v b{display:block;font-size:18px}
+button{margin-top:12px;background:#e0c25a;border:0;border-radius:99px;padding:10px 22px;font-family:inherit;font-size:15px;cursor:pointer}
+.ng{width:80px;height:80px;margin:0 auto 10px}.hide{display:none}.ph{margin:18px 0;border-radius:12px;max-width:100%}
+</style></head><body><div class="card">
+<svg class="ng" viewBox="0 0 100 100"><circle cx="50" cy="54" r="38" fill="#ffd84d"/><circle cx="36" cy="22" r="9" fill="#ffd84d"/><circle cx="64" cy="22" r="9" fill="#ffd84d"/><circle cx="38" cy="50" r="4" fill="#333"/><circle cx="62" cy="50" r="4" fill="#333"/><ellipse cx="50" cy="66" rx="9" ry="5" fill="#e98a8a"/></svg>
+<div id="lock" class="hide"><div class="m">Agustus 2027</div><h1>Belum waktunya 💌</h1><p class="t">Sabar ya, Nailong bilang pesan ini baru terbuka tanggal 1 Agustus.</p><p id="left"></p></div>
+<div id="open" class="hide"><div class="m">Agustus 2027</div><h1>Halo, Raymond 💛</h1><div class="t">Buka kalau lagi ragu sama diri sendiri</div>
+<p class="msg">Kamu mungkin sering nggak sadar, tapi kamu orang baik yang kerja kerasnya nyata. Aku lihat kok. Jadi kalau lagi ragu, percaya aja sama dirimu, kayak aku percaya sama kamu 💪</p>
+<!-- Tambah foto: <img class="ph" src="foto/8.jpg"> -->
+<div class="v"><div class="m">Voucher bulan ini</div><b>Pijat 15 menit</b><small>Tukang pijat amatir siap bertugas 💆</small><br>
+<button id="c" onclick="claim()">Klaim voucher</button><p id="cl" class="hide"></p></div>
+<p class="t" style="margin-top:20px">Dari Aida, dengan sayang ❤️</p></div></div>
+<script>
+const open_=new Date("2027-08-01T00:00:00"),now=new Date(),pv=location.search.includes("aida-preview");
+if(now>=open_||pv){document.getElementById("open").classList.remove("hide")}else{document.getElementById("lock").classList.remove("hide");
+document.getElementById("left").textContent=Math.ceil((open_-now)/864e5)+" hari lagi."}
+const K="v8",cl=document.getElementById("cl");
+function show(d){cl.classList.remove("hide");cl.textContent="Sudah diklaim: "+d+". Screenshot layar ini dan kirim ke Aida ya 📸";document.getElementById("c").classList.add("hide")}
+if(localStorage[K])show(localStorage[K]);
+function claim(){const d=new Date().toLocaleString("id-ID");localStorage[K]=d;show(d)}
+</script></body></html>
