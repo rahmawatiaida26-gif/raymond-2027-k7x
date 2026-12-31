@@ -5,7 +5,38 @@ import os
 import qrcode
 
 BASE_URL = "https://rahmawatiaida26-gif.github.io/raymond-2027-k7x/"
-EMBOSS_DIR = "/home/antigravity/raymond-2027/emboss_tiles"
+EMBOSS_FULL_DIR = "/home/antigravity/raymond-2027/emboss_full"
+
+# Exact Indonesian 2027 National Holidays ("Tanggal Merah") from user's reference photo
+HOLIDAYS_2027 = {
+    1: {1: "Tahun Baru Masehi", 5: "Isra Mi'raj"},
+    2: {6: "Tahun Baru Imlek"},
+    3: {9: "Hari Raya Nyepi", 10: "Idul Fitri 1448H", 11: "Idul Fitri 1448H", 26: "Wafat Yesus Kristus", 28: "Paskah"},
+    4: {},
+    5: {1: "Hari Buruh", 6: "Kenaikan Yesus Kristus", 16: "Idul Adha 1448H", 20: "Hari Raya Waisak"},
+    6: {1: "Hari Lahir Pancasila", 6: "Tahun Baru Islam 1449H"},
+    7: {},
+    8: {15: "Maulid Nabi SAW", 17: "Hari Kemerdekaan RI"},
+    9: {},
+    10: {},
+    11: {},
+    12: {25: "Hari Raya Natal", 26: "Isra Mi'raj"},
+}
+
+HOLIDAY_FOOTNOTES = {
+    1: "1 Jan: Tahun Baru Masehi · 5 Jan: Isra Mi'raj Nabi Muhammad SAW",
+    2: "6 Feb: Tahun Baru Imlek 2578 Kongzili",
+    3: "9 Mar: Nyepi · 10–11 Mar: Idul Fitri 1448H · 26 Mar: Wafat Yesus Kristus · 28 Mar: Paskah",
+    4: "",
+    5: "1 Mei: Hari Buruh · 6 Mei: Kenaikan Yesus Kristus · 16 Mei: Idul Adha · 20 Mei: Waisak",
+    6: "1 Jun: Hari Lahir Pancasila · 6 Jun: Tahun Baru Islam 1449H",
+    7: "",
+    8: "15 Agu: Maulid Nabi Muhammad SAW · 17 Agu: Hari Kemerdekaan RI",
+    9: "",
+    10: "",
+    11: "",
+    12: "25 Des: Hari Raya Natal · 26 Des: Isra Mi'raj Nabi Muhammad SAW",
+}
 
 MONTHS = [
     {
@@ -180,8 +211,8 @@ MONTHS = [
 ]
 
 
-def emboss_data_uri(month_num: int) -> str:
-    path = os.path.join(EMBOSS_DIR, f"{month_num:02d}.jpg")
+def full_emboss_uri(month_num: int) -> str:
+    path = os.path.join(EMBOSS_FULL_DIR, f"{month_num:02d}.jpg")
     with open(path, "rb") as f:
         b64 = base64.b64encode(f.read()).decode("ascii")
     return f"data:image/jpeg;base64,{b64}"
@@ -207,10 +238,13 @@ def build_calendar_grid(month_num: int) -> str:
     cal = calendar.Calendar(firstweekday=0).monthdayscalendar(2027, month_num)
     row_cls = "rows-6" if len(cal) == 6 else ("rows-4" if len(cal) == 4 else "rows-5")
     days_hdr = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+    hols = HOLIDAYS_2027.get(month_num, {})
+    footnote = HOLIDAY_FOOTNOTES.get(month_num, "")
+
     html = [f'<div class="cal-grid {row_cls}">']
     html.append('<div class="cal-row cal-head">')
     for i, d in enumerate(days_hdr):
-        sun_cls = " sun" if i == 6 else ""
+        sun_cls = " holiday" if i == 6 else ""
         html.append(f'<div class="cal-dow{sun_cls}">{d}</div>')
     html.append("</div>")
 
@@ -221,8 +255,9 @@ def build_calendar_grid(month_num: int) -> str:
                 html.append('<div class="cal-cell empty"></div>')
                 continue
             classes = ["cal-cell"]
-            if i == 6:
-                classes.append("sun")
+            is_holiday = (i == 6) or (day in hols)
+            if is_holiday:
+                classes.append("holiday")
             badge = ""
             if month_num == 1 and day == 19:
                 classes.append("special-bday")
@@ -237,15 +272,17 @@ def build_calendar_grid(month_num: int) -> str:
             )
         html.append("</div>")
     html.append("</div>")
+
+    if footnote:
+        html.append(f'<div class="hol-footnote">{footnote}</div>')
     return "\n".join(html)
 
 
 def build_month_page(m: dict) -> str:
     num = m["num"]
     qr_uri = qr_data_uri(f"{BASE_URL}{num:02d}.html")
-    emboss_uri = emboss_data_uri(num)
+    bg_uri = full_emboss_uri(num)
     cal_html = build_calendar_grid(num)
-    emboss_cls = "emboss-navy" if num % 2 == 1 else "emboss-ivory"
 
     reminder_html = ""
     if m.get("reminder"):
@@ -259,78 +296,90 @@ def build_month_page(m: dict) -> str:
 
     return f"""
     <section class="page month-page">
-      <div class="spiral-zone"></div>
-      <div class="page-inner">
-        <!-- LEFT COLUMN: Modern Poppins Header + Calendar Grid + Goals & Review -->
-        <div class="col-left">
-          <header class="month-header">
-            <div class="mh-top">
-              <h1 class="month-name">{m['name']}</h1>
-              <span class="year-pill">2027</span>
-              <span class="chapter-num">{num:02d}/12</span>
-            </div>
-            <div class="mh-subrow">
-              <span class="mh-theme">{m['theme']}</span>
-              <span class="mh-dot">·</span>
-              <span class="mh-tagline">{m['tagline']}</span>
-            </div>
-          </header>
+      <img class="page-emboss-bg" src="{bg_uri}" alt="" />
+      <div class="page-layer">
+        <div class="spiral-zone"></div>
+        <div class="page-inner">
+          <!-- LEFT COLUMN: Modern Poppins Header + Calendar Grid + Goals & Review -->
+          <div class="col-left">
+            <header class="month-header">
+              <div class="mh-top">
+                <h1 class="month-name">{m['name']}</h1>
+                <span class="year-pill">2027</span>
+                <span class="chapter-num">{num:02d}/12</span>
+              </div>
+              <div class="mh-subrow">
+                <span class="mh-theme">{m['theme']}</span>
+                <span class="mh-dot">·</span>
+                <span class="mh-tagline">{m['tagline']}</span>
+              </div>
+            </header>
 
-          <div class="calendar-card">
-            {cal_html}
+            <div class="calendar-card">
+              {cal_html}
+            </div>
+
+            <div class="prompts-row">
+              <div class="prompt-card">
+                <div class="prompt-head">
+                  <span class="prompt-badge">01 {m['abbr']}</span>
+                  <span class="prompt-title">Monthly Goals</span>
+                </div>
+                <div class="prompt-q">{m['goal_q']}</div>
+                <div class="prompt-lines">
+                  <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
+                  <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
+                  <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
+                </div>
+              </div>
+
+              <div class="prompt-card">
+                <div class="prompt-head">
+                  <span class="prompt-badge burgundy">28 {m['abbr']}</span>
+                  <span class="prompt-title">Monthly Review</span>
+                </div>
+                <div class="prompt-q">{m['review_q']}</div>
+                <div class="prompt-lines">
+                  <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
+                  <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
+                  <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="prompts-row">
-            <div class="prompt-card">
-              <div class="prompt-head">
-                <span class="prompt-badge">01 {m['abbr']}</span>
-                <span class="prompt-title">Monthly Goals</span>
+          <!-- RIGHT COLUMN: Empty Writable Notes Box + Personal Note + Navy QR Card -->
+          <div class="col-right">
+            <div class="notes-card">
+              <div class="notes-head">
+                <span class="notes-title">NOTES</span>
+                <span class="notes-hint">Free space</span>
               </div>
-              <div class="prompt-q">{m['goal_q']}</div>
-              <div class="prompt-lines">
-                <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
-                <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
-                <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
-              </div>
-            </div>
-
-            <div class="prompt-card">
-              <div class="prompt-head">
-                <span class="prompt-badge burgundy">28 {m['abbr']}</span>
-                <span class="prompt-title">Monthly Review</span>
-              </div>
-              <div class="prompt-q">{m['review_q']}</div>
-              <div class="prompt-lines">
-                <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
-                <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
-                <div class="p-line"><span class="p-dot"></span><span class="p-rule"></span></div>
+              <div class="notes-lines">
+                <div class="n-line"></div>
+                <div class="n-line"></div>
+                <div class="n-line"></div>
+                <div class="n-line"></div>
+                <div class="n-line"></div>
               </div>
             </div>
-          </div>
-        </div>
 
-        <!-- RIGHT COLUMN: 3D Embossed Relief Panel + Personal Note + Navy QR Card -->
-        <div class="col-right">
-          <div class="emboss-panel {emboss_cls}">
-            <img src="{emboss_uri}" alt="{m['name']} 3D embossed motif" />
-            <span class="emboss-tag">{m['theme']}</span>
-          </div>
-
-          <div class="note-card">
-            <div class="note-label">A LITTLE NOTE FROM ME</div>
-            <p class="note-body">{m['note']}</p>
-            {reminder_html}
-          </div>
-
-          <div class="qr-card">
-            <div class="qr-text">
-              <div class="qr-kicker">{m['qr_kicker']}</div>
-              {qr_sub_html}
-              <div class="qr-teaser">{m['qr_teaser']}</div>
-              <div class="qr-unlock">{m['unlock']}</div>
+            <div class="note-card">
+              <div class="note-label">A LITTLE NOTE FROM ME</div>
+              <p class="note-body">{m['note']}</p>
+              {reminder_html}
             </div>
-            <div class="qr-box">
-              <img src="{qr_uri}" alt="QR {m['name']}" />
+
+            <div class="qr-card">
+              <div class="qr-text">
+                <div class="qr-kicker">{m['qr_kicker']}</div>
+                {qr_sub_html}
+                <div class="qr-teaser">{m['qr_teaser']}</div>
+                <div class="qr-unlock">{m['unlock']}</div>
+              </div>
+              <div class="qr-box">
+                <img src="{qr_uri}" alt="QR {m['name']}" />
+              </div>
             </div>
           </div>
         </div>
@@ -379,6 +428,7 @@ CSS = """
   --silver: #D5D6DC;
   --white: #FFFFFF;
   --burgundy: #8B6874;
+  --holiday-red: #B5333E;
   --gold: #DFC58E;
   --ink-soft: #4F5368;
 }
@@ -418,13 +468,28 @@ html, body {
   break-after: auto;
 }
 
+/* Full-bleed 3D embossed relief spanning entire A5 sheet */
+.page-emboss-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.page-layer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
 /* Safe zone for top spiral binding (11.5mm) */
 .spiral-zone {
   height: 11.5mm;
   width: 100%;
-}
-.spiral-zone.dark {
-  background: transparent;
 }
 
 /* ==================== COVER PAGE (Modern Navy + Gold like Ref 1) ==================== */
@@ -487,7 +552,7 @@ html, body {
   color: rgba(245, 242, 234, 0.58);
 }
 
-/* ==================== MONTH PAGES (Modern Poppins + 3D Embossed Panel) ==================== */
+/* ==================== MONTH PAGES (Full-Page Emboss + Clean Translucent Cards) ==================== */
 .page-inner {
   height: calc(148mm - 11.5mm);
   padding: 3.5mm 9mm 7mm;
@@ -575,24 +640,23 @@ html, body {
   text-overflow: ellipsis;
 }
 
-/* Calendar Card (Clean Modern White Card) */
+/* Calendar Card (Translucent so full-page 3D emboss shows softly through!) */
 .calendar-card {
-  background: var(--white);
+  background: rgba(255, 255, 255, 0.72);
   border-radius: 3mm;
-  padding: 2.8mm 3mm 2.4mm;
-  box-shadow: 0 0.8mm 2.6mm rgba(4, 4, 38, 0.05);
-  border: 0.25mm solid rgba(213, 214, 220, 0.8);
+  padding: 2.6mm 3mm 2.2mm;
+  border: 0.3mm solid rgba(4, 4, 38, 0.12);
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
 }
 
 .cal-grid {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
+  flex: 1;
   justify-content: space-between;
 }
 
@@ -603,9 +667,9 @@ html, body {
 }
 
 .cal-head {
-  padding-bottom: 1.4mm;
-  margin-bottom: 0.6mm;
-  border-bottom: 0.35mm solid var(--silver);
+  padding-bottom: 1.2mm;
+  margin-bottom: 0.5mm;
+  border-bottom: 0.35mm solid rgba(4, 4, 38, 0.15);
 }
 
 .cal-dow {
@@ -616,8 +680,8 @@ html, body {
   color: var(--ink-soft);
 }
 
-.cal-dow.sun {
-  color: var(--burgundy);
+.cal-dow.holiday {
+  color: var(--holiday-red);
 }
 
 .cal-cell {
@@ -625,28 +689,29 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 9.6mm;
+  height: 9mm;
   border-radius: 2mm;
 }
 
 .rows-6 .cal-cell {
-  height: 8mm;
+  height: 7.5mm;
 }
 
 .rows-4 .cal-cell {
-  height: 11.4mm;
+  height: 10.8mm;
 }
 
 .day-num {
   font-family: 'Poppins', sans-serif;
-  font-size: 10pt;
+  font-size: 9.8pt;
   font-weight: 600;
   color: var(--navy);
   line-height: 1;
 }
 
-.cal-cell.sun .day-num {
-  color: var(--burgundy);
+.cal-cell.holiday .day-num {
+  color: var(--holiday-red);
+  font-weight: 700;
 }
 
 .cal-cell.special-bday {
@@ -654,18 +719,18 @@ html, body {
 }
 .cal-cell.special-bday .day-num {
   color: var(--gold);
-  font-size: 9pt;
+  font-size: 8.8pt;
   font-weight: 700;
   margin-top: -0.5mm;
 }
 
 .cal-cell.special-anniv {
-  background: rgba(139, 104, 116, 0.15);
+  background: rgba(139, 104, 116, 0.16);
   border: 0.35mm solid var(--burgundy);
 }
 .cal-cell.special-anniv .day-num {
   color: var(--navy);
-  font-size: 8.6pt;
+  font-size: 8.4pt;
   font-weight: 700;
   margin-top: -0.4mm;
 }
@@ -677,7 +742,7 @@ html, body {
   letter-spacing: 0.04em;
   line-height: 1.05;
   text-align: center;
-  margin-top: 0.5mm;
+  margin-top: 0.45mm;
 }
 
 .bday-tag {
@@ -690,6 +755,19 @@ html, body {
   letter-spacing: 0.01em;
 }
 
+.hol-footnote {
+  margin-top: 1.2mm;
+  padding-top: 1mm;
+  border-top: 0.25mm solid rgba(4, 4, 38, 0.1);
+  font-size: 4.8pt;
+  font-weight: 500;
+  color: var(--holiday-red);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Bottom Left: Monthly Goals & Review Cards */
 .prompts-row {
   display: grid;
@@ -698,11 +776,10 @@ html, body {
 }
 
 .prompt-card {
-  background: var(--white);
+  background: rgba(255, 255, 255, 0.78);
   border-radius: 2.8mm;
-  padding: 2.4mm 3mm 2.6mm;
-  border: 0.25mm solid rgba(213, 214, 220, 0.8);
-  box-shadow: 0 0.6mm 2mm rgba(4, 4, 38, 0.04);
+  padding: 2.3mm 3mm 2.5mm;
+  border: 0.3mm solid rgba(4, 4, 38, 0.12);
   display: flex;
   flex-direction: column;
 }
@@ -768,7 +845,7 @@ html, body {
 
 .p-rule {
   flex: 1;
-  border-bottom: 0.3mm solid var(--silver);
+  border-bottom: 0.3mm solid rgba(4, 4, 38, 0.22);
   height: 2mm;
 }
 
@@ -781,65 +858,63 @@ html, body {
   min-height: 0;
 }
 
-/* 3D Embossed Bas-Relief Visual Panel (Inspired by Ref 2) */
-.emboss-panel {
+/* Top-Right: Empty Writable NOTES Box */
+.notes-card {
   width: 100%;
   height: 45mm;
-  border-radius: 3.2mm;
-  overflow: hidden;
-  position: relative;
+  background: rgba(255, 255, 255, 0.78);
+  border-radius: 3mm;
+  padding: 2.8mm 3.4mm 3.2mm;
+  border: 0.3mm solid rgba(4, 4, 38, 0.12);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   flex-shrink: 0;
 }
 
-.emboss-panel.emboss-navy {
-  box-shadow: inset 0 1mm 3mm rgba(0, 0, 0, 0.35), 0 1.2mm 3mm rgba(4, 4, 38, 0.14);
-  border: 0.4mm solid rgba(255, 255, 255, 0.2);
+.notes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 1mm;
 }
 
-.emboss-panel.emboss-ivory {
-  box-shadow: inset 0 0.8mm 2.5mm rgba(4, 4, 38, 0.14), 0 1mm 2.6mm rgba(4, 4, 38, 0.08);
-  border: 0.4mm solid rgba(213, 214, 220, 0.95);
-}
-
-.emboss-panel img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.emboss-tag {
-  position: absolute;
-  bottom: 2.2mm;
-  left: 2.8mm;
+.notes-title {
   font-family: 'Poppins', sans-serif;
-  font-size: 5.2pt;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  padding: 0.7mm 2.2mm;
-  border-radius: 99px;
-}
-
-.emboss-navy .emboss-tag {
-  background: rgba(4, 4, 38, 0.55);
-  color: var(--ivory);
-  backdrop-filter: blur(2px);
-}
-
-.emboss-ivory .emboss-tag {
-  background: rgba(255, 255, 255, 0.78);
+  font-size: 6.4pt;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   color: var(--navy);
+}
+
+.notes-hint {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 7.5pt;
+  color: var(--burgundy);
+}
+
+.notes-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 1.2mm;
+}
+
+.n-line {
+  width: 100%;
+  border-bottom: 0.3mm solid rgba(4, 4, 38, 0.2);
+  height: 6.4mm;
 }
 
 /* Personal Note Card */
 .note-card {
   flex: 1;
-  background: var(--white);
+  background: rgba(255, 255, 255, 0.76);
   border-radius: 2.8mm;
   padding: 2.6mm 3.2mm;
-  border: 0.25mm solid rgba(213, 214, 220, 0.8);
-  box-shadow: 0 0.6mm 2mm rgba(4, 4, 38, 0.04);
+  border: 0.3mm solid rgba(4, 4, 38, 0.12);
   display: flex;
   flex-direction: column;
   justify-content: center;
