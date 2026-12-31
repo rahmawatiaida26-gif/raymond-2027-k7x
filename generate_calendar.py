@@ -4,7 +4,7 @@ import io
 import os
 import qrcode
 
-BASE_URL = "https://rahmawatiaida26-gif.github.io/raymond-2027-k7x/"
+BASE_URL = "https://raymond-calendar-2027-631203961280.asia-east1.run.app/m/"
 EMBOSS_FULL_DIR = "/home/antigravity/raymond-2027/emboss_full"
 
 # Exact Indonesian 2027 National Holidays ("Tanggal Merah") from user's reference photo
@@ -280,7 +280,7 @@ def build_calendar_grid(month_num: int) -> str:
 
 def build_month_page(m: dict) -> str:
     num = m["num"]
-    qr_uri = qr_data_uri(f"{BASE_URL}{num:02d}.html")
+    qr_uri = qr_data_uri(f"{BASE_URL}{num:02d}")
     bg_uri = full_emboss_uri(num)
     cal_html = build_calendar_grid(num)
 
