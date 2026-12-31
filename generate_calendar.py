@@ -132,11 +132,11 @@ MONTHS = [
         "tagline": "3 years down, a lifetime to go.",
         "note": "Tiga tahun sudah kita berjalan bersama. Banyak hal yang berubah, banyak cerita yang kita lewati, dan masih banyak hal yang ingin kita bangun bersama. Terima kasih sudah menjadi bagian dari perjalanan ini. Semoga setelah tiga tahun, dan di tahun-tahun berikutnya, kita tetap saling memilih.",
         "goal_q": "Apa satu hal yang ingin kamu capai bulan ini?",
-        "review_q": "Apa momen paling berkesan yang kita ciptakan bulan ini?",
+        "review_q": "Apa momen paling berkesan yang kita ciptakan 3 tahun ini?",
         "qr_kicker": "♥ 21 JUL · OUR THIRD ANNIVERSARY",
         "qr_sub": "Three years of us.",
         "qr_teaser": "An anniversary surprise, obviously.",
-        "unlock": "Letter 1 Jul · Voucher 21 Jul",
+        "unlock": "Unlocks 21 Jul",
     },
     {
         "num": 8,
