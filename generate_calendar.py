@@ -1,385 +1,233 @@
 import base64
 import calendar
+import glob
 import io
 import os
 import qrcode
 
 BASE_URL = "https://rahmawatiaida26-gif.github.io/raymond-2027-k7x/"
+ART_DIR = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/12cb7e02-fb9d-4ee3-85e5-0707768ed204"
 
-# 12 custom minimalist editorial SVG illustrations (viewBox 0 0 120 120)
-# Palette: Navy #040426, Burgundy #8B6874, Silver #D5D6DC, Ivory #F5F2EA
-SVGS = {
-    1: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Confetti & stars -->
-      <circle cx="24" cy="24" r="2" fill="#8B6874"/>
-      <circle cx="95" cy="22" r="2.2" fill="#040426"/>
-      <circle cx="62" cy="18" r="1.5" fill="#8B6874"/>
-      <path d="M40 28l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#8B6874"/>
-      <path d="M84 36l1.5-3.5 1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#040426"/>
-      <line x1="28" y1="38" x2="33" y2="34" stroke="#8B6874" stroke-width="1.3" stroke-linecap="round"/>
-      <line x1="74" y1="24" x2="78" y2="29" stroke="#040426" stroke-width="1.3" stroke-linecap="round"/>
-      <!-- City skyline -->
-      <rect x="16" y="70" width="14" height="32" fill="#D5D6DC"/>
-      <rect x="32" y="54" width="16" height="48" fill="#040426"/>
-      <rect x="50" y="42" width="18" height="60" fill="#040426"/>
-      <line x1="59" y1="34" x2="59" y2="42" stroke="#040426" stroke-width="1.5"/>
-      <rect x="70" y="58" width="15" height="44" fill="#8B6874"/>
-      <rect x="87" y="66" width="17" height="36" fill="#040426"/>
-      <!-- Minimalist windows -->
-      <rect x="36" y="60" width="3" height="3" fill="#F5F2EA"/><rect x="41" y="60" width="3" height="3" fill="#F5F2EA"/>
-      <rect x="36" y="68" width="3" height="3" fill="#F5F2EA"/><rect x="41" y="76" width="3" height="3" fill="#F5F2EA"/>
-      <rect x="54" y="49" width="3" height="3" fill="#F5F2EA"/><rect x="61" y="49" width="3" height="3" fill="#F5F2EA"/>
-      <rect x="54" y="57" width="3" height="3" fill="#F5F2EA"/><rect x="61" y="65" width="3" height="3" fill="#F5F2EA"/>
-      <rect x="54" y="73" width="3" height="3" fill="#F5F2EA"/>
-      <rect x="74" y="65" width="3" height="3" fill="#F5F2EA"/><rect x="79" y="73" width="3" height="3" fill="#F5F2EA"/>
-      <rect x="91" y="73" width="3" height="3" fill="#F5F2EA"/><rect x="97" y="81" width="3" height="3" fill="#F5F2EA"/>
-      <line x1="12" y1="102" x2="108" y2="102" stroke="#040426" stroke-width="1.4"/>
-    </svg>""",
+# Delicate editorial doodle accents beside polaroid (inspired by reference)
+DOODLE_SPARKLE = """<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M14 2l1.8 7.2L23 11l-7.2 1.8L14 20l-1.8-7.2L5 11l7.2-1.8L14 2z" stroke="#040426" stroke-width="1.1" fill="#F5F2EA"/>
+  <circle cx="22" cy="21" r="1.4" fill="#8B6874"/>
+</svg>"""
 
-    2: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Crescent moon -->
-      <path d="M36 22a13 13 0 1 0 13 18 10 10 0 1 1-13-18z" fill="#040426"/>
-      <!-- Hanging lantern -->
-      <line x1="86" y1="6" x2="86" y2="26" stroke="#040426" stroke-width="1.2"/>
-      <path d="M81 26h10l3 8-3 14H81l-3-14 3-8z" stroke="#040426" stroke-width="1.4" fill="#FFFFFF"/>
-      <circle cx="86" cy="37" r="3" fill="#8B6874"/>
-      <line x1="86" y1="48" x2="86" y2="54" stroke="#8B6874" stroke-width="1.2"/>
-      <!-- Stars -->
-      <circle cx="58" cy="24" r="1.5" fill="#8B6874"/>
-      <circle cx="70" cy="34" r="1.2" fill="#040426"/>
-      <!-- Mosque silhouette -->
-      <path d="M22 102V82h14v20" fill="#D5D6DC"/>
-      <path d="M24 82c0-7 5-12 5-12s5 5 5 12" fill="#D5D6DC"/>
-      <path d="M38 102V78h44v24" fill="#040426"/>
-      <path d="M44 78c0-14 16-22 16-22s16 8 16 22" fill="#040426"/>
-      <line x1="60" y1="50" x2="60" y2="56" stroke="#040426" stroke-width="1.5"/>
-      <rect x="86" y="66" width="8" height="36" fill="#040426"/>
-      <path d="M85 66l5-8 5 8h-10z" fill="#8B6874"/>
-      <path d="M55 102v-11a5 5 0 0 1 10 0v11" fill="#F5F2EA"/>
-      <line x1="14" y1="102" x2="106" y2="102" stroke="#040426" stroke-width="1.4"/>
-    </svg>""",
+DOODLE_PLANE = """<svg viewBox="0 0 32 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M3 14L28 4l-7 20-6-7-12-3z" stroke="#040426" stroke-width="1.2" stroke-linejoin="round" fill="#F5F2EA"/>
+  <path d="M28 4L15 17" stroke="#040426" stroke-width="1.1"/>
+</svg>"""
 
-    3: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Ketupat -->
-      <line x1="60" y1="14" x2="60" y2="28" stroke="#040426" stroke-width="1.4"/>
-      <path d="M60 28l24 24-24 24-24-24 24-24z" fill="#FFFFFF" stroke="#040426" stroke-width="1.8"/>
-      <!-- Woven lattice -->
-      <line x1="48" y1="40" x2="72" y2="64" stroke="#040426" stroke-width="1.2"/>
-      <line x1="72" y1="40" x2="48" y2="64" stroke="#040426" stroke-width="1.2"/>
-      <line x1="54" y1="34" x2="78" y2="58" stroke="#D5D6DC" stroke-width="1.2"/>
-      <line x1="42" y1="46" x2="66" y2="70" stroke="#D5D6DC" stroke-width="1.2"/>
-      <line x1="66" y1="34" x2="42" y2="58" stroke="#D5D6DC" stroke-width="1.2"/>
-      <line x1="78" y1="46" x2="54" y2="70" stroke="#D5D6DC" stroke-width="1.2"/>
-      <!-- Ribbons bottom -->
-      <path d="M56 76c-4 10-10 16-14 22" stroke="#040426" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M64 76c4 10 10 16 14 22" stroke="#8B6874" stroke-width="1.5" stroke-linecap="round"/>
-      <!-- Floral accents -->
-      <circle cx="26" cy="40" r="4" stroke="#8B6874" stroke-width="1.3"/>
-      <circle cx="26" cy="40" r="1.5" fill="#8B6874"/>
-      <circle cx="94" cy="44" r="4" stroke="#8B6874" stroke-width="1.3"/>
-      <circle cx="94" cy="44" r="1.5" fill="#8B6874"/>
-      <path d="M22 92c6-4 12-4 18 0" stroke="#D5D6DC" stroke-width="1.3" stroke-linecap="round"/>
-      <path d="M80 92c6-4 12-4 18 0" stroke="#D5D6DC" stroke-width="1.3" stroke-linecap="round"/>
-    </svg>""",
-
-    4: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Left tulip -->
-      <path d="M40 98c0-18 2-34 2-46" stroke="#040426" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M40 82c-10-4-15-12-13-22 6 6 11 12 13 22z" fill="#D5D6DC"/>
-      <path d="M33 44c0 9 4 13 9 13s9-4 9-13c-3 2-6 5-9 5s-6-3-9-5z" fill="#8B6874"/>
-      <path d="M37 47c2-6 5-9 5-9s3 3 5 9" stroke="#040426" stroke-width="1.2"/>
-      <!-- Center tall tulip -->
-      <path d="M64 100c0-24-1-44-1-60" stroke="#040426" stroke-width="1.7" stroke-linecap="round"/>
-      <path d="M63 86c12-6 18-16 16-28-8 8-14 16-16 28z" fill="#040426" opacity="0.16"/>
-      <path d="M52 30c0 12 5 17 11 17s11-5 11-17c-4 3-7 6-11 6s-7-3-11-6z" fill="#040426"/>
-      <path d="M57 34c3-7 6-11 6-11s3 4 6 11" fill="#8B6874"/>
-      <!-- Right small bud -->
-      <path d="M84 98c0-14-2-26-2-36" stroke="#040426" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M77 56c0 7 3 10 5 10s5-3 5-10l-5 4-5-4z" fill="#FFFFFF" stroke="#040426" stroke-width="1.3"/>
-      <line x1="22" y1="100" x2="98" y2="100" stroke="#040426" stroke-width="1.2"/>
-    </svg>""",
-
-    5: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Arch sky window -->
-      <path d="M26 98V56a34 34 0 0 1 68 0v42H26z" fill="#FFFFFF" stroke="#040426" stroke-width="1.5"/>
-      <!-- Sun -->
-      <circle cx="60" cy="48" r="11" fill="#8B6874" opacity="0.85"/>
-      <!-- Soft layered clouds -->
-      <path d="M28 74h42a8 8 0 0 0-3-15 12 12 0 0 0-22-3 9 9 0 0 0-17 4v14z" fill="#D5D6DC"/>
-      <path d="M54 88h38v-9a7 7 0 0 0-10-6 10 10 0 0 0-18 2 6 6 0 0 0-10 5v8z" fill="#040426"/>
-      <!-- Horizon lines -->
-      <line x1="26" y1="98" x2="94" y2="98" stroke="#040426" stroke-width="1.5"/>
-      <circle cx="80" cy="36" r="1.5" fill="#040426"/>
-      <circle cx="40" cy="34" r="1.3" fill="#8B6874"/>
-    </svg>""",
-
-    6: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Main daisy -->
-      <path d="M56 102c-2-18 0-34 2-46" stroke="#040426" stroke-width="1.6" stroke-linecap="round"/>
-      <g transform="translate(58,48)">
-        <ellipse cx="0" cy="-12" rx="4" ry="8" fill="#FFFFFF" stroke="#040426" stroke-width="1.2"/>
-        <ellipse cx="0" cy="12" rx="4" ry="8" fill="#FFFFFF" stroke="#040426" stroke-width="1.2"/>
-        <ellipse cx="-12" cy="0" rx="8" ry="4" fill="#FFFFFF" stroke="#040426" stroke-width="1.2"/>
-        <ellipse cx="12" cy="0" rx="8" ry="4" fill="#FFFFFF" stroke="#040426" stroke-width="1.2"/>
-        <ellipse cx="-8.5" cy="-8.5" rx="4" ry="7.5" transform="rotate(-45 -8.5 -8.5)" fill="#FFFFFF" stroke="#040426" stroke-width="1.2"/>
-        <ellipse cx="8.5" cy="-8.5" rx="4" ry="7.5" transform="rotate(45 8.5 -8.5)" fill="#FFFFFF" stroke="#040426" stroke-width="1.2"/>
-        <ellipse cx="-8.5" cy="8.5" rx="4" ry="7.5" transform="rotate(45 -8.5 8.5)" fill="#FFFFFF" stroke="#040426" stroke-width="1.2"/>
-        <ellipse cx="8.5" cy="8.5" rx="4" ry="7.5" transform="rotate(-45 8.5 8.5)" fill="#FFFFFF" stroke="#040426" stroke-width="1.2"/>
-        <circle cx="0" cy="0" r="5.5" fill="#8B6874"/>
-      </g>
-      <!-- Secondary smaller daisy -->
-      <path d="M84 102c-2-12-2-22-1-30" stroke="#040426" stroke-width="1.3" stroke-linecap="round"/>
-      <g transform="translate(83,68) scale(0.62)">
-        <ellipse cx="0" cy="-12" rx="4" ry="8" fill="#FFFFFF" stroke="#040426" stroke-width="1.5"/>
-        <ellipse cx="0" cy="12" rx="4" ry="8" fill="#FFFFFF" stroke="#040426" stroke-width="1.5"/>
-        <ellipse cx="-12" cy="0" rx="8" ry="4" fill="#FFFFFF" stroke="#040426" stroke-width="1.5"/>
-        <ellipse cx="12" cy="0" rx="8" ry="4" fill="#FFFFFF" stroke="#040426" stroke-width="1.5"/>
-        <circle cx="0" cy="0" r="5.5" fill="#040426"/>
-      </g>
-      <!-- Subtle spark -->
-      <path d="M32 30l1.5-4 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#8B6874"/>
-      <circle cx="88" cy="28" r="1.8" fill="#D5D6DC"/>
-    </svg>""",
-
-    7: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Intertwined ribbon -->
-      <path d="M20 84c14-16 26-20 40-10s26 6 40-12" stroke="#040426" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M20 74c16 14 28 16 40 4s24-12 40 6" stroke="#D5D6DC" stroke-width="1.6" stroke-linecap="round"/>
-      <!-- Paired hearts -->
-      <path d="M46 58c-10-8-16-14-16-21a9 9 0 0 1 16-5.5A9 9 0 0 1 62 37c0 7-6 13-16 21z" fill="#040426"/>
-      <path d="M74 64c-9-7-14-12-14-18.5a8 8 0 0 1 14-5A8 8 0 0 1 88 45.5c0 6.5-5 11.5-14 18.5z" fill="#8B6874" opacity="0.92"/>
-      <!-- Tiny III numeral -->
-      <text x="60" y="102" text-anchor="middle" font-family="Georgia, serif" font-size="11" letter-spacing="3" fill="#040426">III</text>
-    </svg>""",
-
-    8: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Flight path -->
-      <path d="M18 76c16-24 38-34 62-38" stroke="#8B6874" stroke-width="1.3" stroke-dasharray="3 3" stroke-linecap="round"/>
-      <!-- Minimalist airplane -->
-      <g transform="translate(84,36) rotate(-14)">
-        <path d="M-12 0l24-5-16 12-2-5-6-2z" fill="#040426"/>
-        <path d="M-4 2l16-7-11 10-5-3z" fill="#8B6874"/>
-      </g>
-      <!-- Open landscape / mountains -->
-      <path d="M14 98l24-28 18 18 16-22 34 32H14z" fill="#D5D6DC"/>
-      <path d="M46 98l26-32 34 32H46z" fill="#040426"/>
-      <circle cx="32" cy="30" r="7" fill="#FFFFFF" stroke="#040426" stroke-width="1.3"/>
-      <line x1="14" y1="98" x2="106" y2="98" stroke="#040426" stroke-width="1.4"/>
-    </svg>""",
-
-    9: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Steam lines -->
-      <path d="M52 24c-3 5 3 8 0 13" stroke="#8B6874" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M62 21c-3 5 3 8 0 13" stroke="#8B6874" stroke-width="1.4" stroke-linecap="round"/>
-      <!-- Coffee cup -->
-      <path d="M40 44h34v18a17 17 0 0 1-34 0V44z" fill="#040426"/>
-      <path d="M74 49h7a6 6 0 0 1 0 12h-7" stroke="#040426" stroke-width="2"/>
-      <line x1="34" y1="79" x2="80" y2="79" stroke="#040426" stroke-width="1.6" stroke-linecap="round"/>
-      <!-- Closed/stacked book below -->
-      <rect x="24" y="83" width="72" height="12" rx="2" fill="#FFFFFF" stroke="#040426" stroke-width="1.4"/>
-      <line x1="32" y1="89" x2="88" y2="89" stroke="#D5D6DC" stroke-width="1.2"/>
-      <path d="M80 83v15l-4-3-4 3V83" fill="#8B6874"/>
-    </svg>""",
-
-    10: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Minimalist teddy bear -->
-      <circle cx="42" cy="34" r="9" fill="#040426"/>
-      <circle cx="78" cy="34" r="9" fill="#040426"/>
-      <circle cx="42" cy="34" r="4.5" fill="#D5D6DC"/>
-      <circle cx="78" cy="34" r="4.5" fill="#D5D6DC"/>
-      <!-- Head -->
-      <circle cx="60" cy="48" r="20" fill="#FFFFFF" stroke="#040426" stroke-width="1.7"/>
-      <circle cx="53" cy="45" r="2.2" fill="#040426"/>
-      <circle cx="67" cy="45" r="2.2" fill="#040426"/>
-      <ellipse cx="60" cy="54" rx="7" ry="5.5" fill="#F5F2EA"/>
-      <ellipse cx="60" cy="51.5" rx="2.8" ry="2" fill="#040426"/>
-      <path d="M57 55.5c1.5 1.5 4.5 1.5 6 0" stroke="#040426" stroke-width="1.2" stroke-linecap="round"/>
-      <!-- Body -->
-      <ellipse cx="60" cy="84" rx="20" ry="18" fill="#FFFFFF" stroke="#040426" stroke-width="1.7"/>
-      <!-- Bowtie -->
-      <path d="M60 69l-8-4v8l8-4zm0 0l8-4v8l-8-4z" fill="#8B6874"/>
-      <circle cx="60" cy="69" r="2" fill="#040426"/>
-      <!-- Paws -->
-      <circle cx="41" cy="82" r="6" fill="#D5D6DC"/>
-      <circle cx="79" cy="82" r="6" fill="#D5D6DC"/>
-    </svg>""",
-
-    11: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Sunset semicircle -->
-      <path d="M36 66a24 24 0 0 1 48 0H36z" fill="#8B6874" opacity="0.85"/>
-      <!-- Distant skyline -->
-      <rect x="20" y="54" width="10" height="12" fill="#D5D6DC"/>
-      <rect x="32" y="48" width="11" height="18" fill="#040426"/>
-      <rect x="78" y="50" width="12" height="16" fill="#040426"/>
-      <rect x="92" y="56" width="10" height="10" fill="#D5D6DC"/>
-      <!-- Horizon & winding road -->
-      <line x1="14" y1="66" x2="106" y2="66" stroke="#040426" stroke-width="1.5"/>
-      <path d="M56 66L32 104h56L64 66h-8z" fill="#040426"/>
-      <line x1="60" y1="71" x2="60" y2="77" stroke="#F5F2EA" stroke-width="1.5" stroke-linecap="round"/>
-      <line x1="60" y1="83" x2="60" y2="90" stroke="#F5F2EA" stroke-width="1.7" stroke-linecap="round"/>
-      <line x1="60" y1="96" x2="60" y2="102" stroke="#F5F2EA" stroke-width="2" stroke-linecap="round"/>
-    </svg>""",
-
-    12: """<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="6" y="6" width="108" height="108" rx="8" fill="#F5F2EA"/>
-      <!-- Top star -->
-      <path d="M60 16l2.2 5.5 5.8.5-4.4 3.8 1.3 5.7L60 28.5l-4.9 3 1.3-5.7-4.4-3.8 5.8-.5L60 16z" fill="#8B6874"/>
-      <!-- Minimalist geometric festive tree -->
-      <path d="M60 32L38 62h44L60 32z" fill="#040426"/>
-      <path d="M60 50L32 82h56L60 50z" fill="#040426"/>
-      <path d="M60 68L26 98h68L60 68z" fill="#040426"/>
-      <rect x="56" y="98" width="8" height="8" fill="#8B6874"/>
-      <!-- Warm glowing lights on tree -->
-      <circle cx="60" cy="46" r="2.2" fill="#F5F2EA"/>
-      <circle cx="50" cy="58" r="2" fill="#D5D6DC"/>
-      <circle cx="69" cy="60" r="2.2" fill="#F5F2EA"/>
-      <circle cx="44" cy="76" r="2.2" fill="#F5F2EA"/>
-      <circle cx="60" cy="78" r="2" fill="#8B6874"/>
-      <circle cx="75" cy="76" r="2.2" fill="#F5F2EA"/>
-      <circle cx="40" cy="92" r="2" fill="#D5D6DC"/>
-      <circle cx="56" cy="91" r="2.2" fill="#F5F2EA"/>
-      <circle cx="78" cy="92" r="2" fill="#8B6874"/>
-      <!-- Subtle outer lights -->
-      <circle cx="24" cy="34" r="1.6" fill="#8B6874"/>
-      <circle cx="96" cy="38" r="1.6" fill="#040426"/>
-      <circle cx="26" cy="64" r="1.4" fill="#D5D6DC"/>
-      <circle cx="94" cy="62" r="1.4" fill="#8B6874"/>
-    </svg>""",
-}
+DOODLE_HEART = """<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M14 22c-6-4.5-10-8-10-12.5A5.5 5.5 0 0 1 14 6.2 5.5 5.5 0 0 1 24 9.5C24 14 20 17.5 14 22z" stroke="#8B6874" stroke-width="1.3" fill="#F5F2EA"/>
+</svg>"""
 
 MONTHS = [
     {
         "num": 1,
         "name": "January",
+        "abbr": "Jan",
         "theme": "A New Chapter",
-        "tagline": "Fresh start, same favorite person",
-        "note": "Happy 22nd birthday, ayang. Umur nambah, tapi tetep jadi kamu yang manja dan bikin hari-hariku selalu rame ya. Semoga semua rencanamu tahun ini lancar—and yes, aku bakal selalu di sini nemenin.",
-        "qr_title": "Birthday Surprise",
-        "qr_teaser": "Pesan ultah & undangan dinner buat kamu",
-        "unlock": "Unlocks 19 Jan 2027",
+        "tagline": "Every beginning deserves a little courage.",
+        "note": "Tahun baru, kesempatan baru. Aku tahu ada banyak hal yang ingin kamu capai. Tapi jangan lupa menikmati prosesnya, ya. One step at a time, Ray!",
+        "goal_q": "Apa tiga hal yang ingin kamu capai bulan ini?",
+        "review_q": "Apa hal terbaik yang terjadi bulan ini?",
+        "qr_kicker": "19 JAN · HAPPY BIRTHDAY, RAY!",
+        "qr_sub": "Another year, another reason to celebrate you.",
+        "qr_teaser": "Scan your code to unlock your birthday surprise.",
+        "unlock": "Unlocks 19 Jan",
+        "doodle": DOODLE_SPARKLE,
+        "photo_prefix": "cal_01_january",
     },
     {
         "num": 2,
         "name": "February",
+        "abbr": "Feb",
         "theme": "A Month to Reflect",
-        "tagline": "Slow down, breathe, and feel grounded",
-        "note": "Bulan Ramadan ini pelan-pelan aja ya, sayang. Kalau capek, istirahat dulu—jangan sok kuat. Semoga hati kamu selalu tenang, dan kalau lagi kangen, tinggal bilang aja.",
-        "qr_title": "Monthly Surprise",
-        "qr_teaser": "Surat bulan ini + voucher spesial",
-        "unlock": "Unlocks 1 Feb 2027",
+        "tagline": "Slow down, reconnect, and find your peace.",
+        "note": "Ramadan datang lagi. Semoga bulan ini membawa lebih banyak ketenangan, kesabaran, dan kesempatan untuk menjadi pribadi yang lebih baik. Di tengah kesibukanmu, jangan lupa memberi ruang untuk hal-hal yang benar-benar berarti.",
+        "goal_q": "Apa kebiasaan baik yang ingin kamu bangun selama Ramadan?",
+        "review_q": "Apa hal paling berharga yang kamu pelajari bulan ini?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "A little Ramadan treat for you.",
+        "unlock": "Unlocks 1 Feb",
+        "doodle": DOODLE_SPARKLE,
+        "photo_prefix": "cal_02_february",
     },
     {
         "num": 3,
         "name": "March",
+        "abbr": "Mar",
         "theme": "A Time to Celebrate",
-        "tagline": "Warmth, gratitude, and good food",
-        "note": "Selamat menyambut Lebaran, ayang. Semoga bulan ini penuh tawa, kumpul bareng orang-orang tersayang, dan makanan enak di mana-mana. Sisain ruang buat makan SS bareng aku juga ya.",
-        "qr_title": "Monthly Surprise",
-        "qr_teaser": "Surat bulan ini + voucher spesial",
-        "unlock": "Unlocks 1 Mar 2027",
+        "tagline": "May your heart be as full as your days.",
+        "note": "Selamat Lebaran, Ray! Semoga segala hal baik yang kamu usahakan selama Ramadan bisa terus kamu bawa setelahnya. Nikmati waktu bersama keluarga, makanan enak, dan momen-momen sederhana. Jangan lupa sisakan tempat buat aku juga, ya. WKWK.",
+        "goal_q": "Apa hal baik yang ingin kamu pertahankan setelah Ramadan?",
+        "review_q": "Apa makna Ramadan dan Lebaran tahun ini buatmu?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "An Eid surprise, just for you.",
+        "unlock": "Unlocks 1 Mar",
+        "doodle": DOODLE_SPARKLE,
+        "photo_prefix": "cal_03_march",
     },
     {
         "num": 4,
         "name": "April",
+        "abbr": "Apr",
         "theme": "Progress Over Perfection",
-        "tagline": "Small steps still count",
-        "note": "Nggak harus langsung sempurna kok, yang penting kamu jalan terus. Aku lihat usaha kamu tiap hari, dan aku bangga banget sama kamu. Keep going, sayang—aku tim hore paling depan.",
-        "qr_title": "Monthly Surprise",
-        "qr_teaser": "Surat bulan ini + voucher spesial",
-        "unlock": "Unlocks 1 Apr 2027",
+        "tagline": "Done is sometimes better than perfect.",
+        "note": "Untuk si pemilik standar tinggi, ingat bahwa nggak semuanya harus sempurna. Berani mencoba, salah, dan memperbaiki diri juga bagian dari kemajuan.",
+        "goal_q": "Apa yang ingin kamu mulai tanpa menunggu sempurna?",
+        "review_q": "Apa pelajaran paling berharga bulan ini?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "A reward for showing up and trying.",
+        "unlock": "Unlocks 1 Apr",
+        "doodle": DOODLE_SPARKLE,
+        "photo_prefix": "cal_04_april",
     },
     {
         "num": 5,
         "name": "May",
+        "abbr": "May",
         "theme": "The Bigger Picture",
-        "tagline": "Dream wide, enjoy today",
-        "note": "Mimpi kamu boleh setinggi langit, tapi jangan lupa nikmatin hari ini juga ya. Bareng kamu, hal-hal simpel aja selalu kerasa spesial. Pelan-pelan kita kejar satu per satu.",
-        "qr_title": "Monthly Surprise",
-        "qr_teaser": "Surat bulan ini + voucher spesial",
-        "unlock": "Unlocks 1 May 2027",
+        "tagline": "Build a life, not just a résumé.",
+        "note": "Aku tahu kamu sedang membangun banyak hal untuk masa depan. Semoga di tengah semua ambisi itu, kamu nggak lupa menikmati hidup yang sedang kamu jalani sekarang.",
+        "goal_q": "Apa langkah yang mendekatkanmu pada impianmu?",
+        "review_q": "Seberapa dekat kamu dengan tujuanmu bulan ini?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "A little treat for the future builder.",
+        "unlock": "Unlocks 1 May",
+        "doodle": DOODLE_PLANE,
+        "photo_prefix": "cal_05_may",
     },
     {
         "num": 6,
         "name": "June",
+        "abbr": "Jun",
         "theme": "Halfway, Still Growing",
-        "tagline": "Six months in, still moving forward",
-        "note": "Udah setengah tahun jalan, keren banget kamu. Oh iya—some moments make an ordinary month feel a little more special. I wonder if you remember why.",
-        "qr_title": "Monthly Surprise",
-        "qr_teaser": "Surat bulan ini + voucher spesial",
-        "unlock": "Unlocks 1 Jun 2027",
+        "tagline": "Look at you, making it this far.",
+        "note": "Setengah tahun sudah berlalu! Apa pun yang berhasil atau belum berhasil kamu capai, jangan lupa menghargai usaha yang sudah kamu lakukan. I'm proud of you, Ray.",
+        "reminder": "Some moments make an ordinary month feel a little more special. I wonder if you remember why.",
+        "goal_q": "Apa prioritas terbesarmu untuk enam bulan ke depan?",
+        "review_q": "Apa pencapaian yang paling kamu banggakan sejauh ini?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "Half-year celebration. You earned this.",
+        "unlock": "Unlocks 1 Jun",
+        "doodle": DOODLE_SPARKLE,
+        "photo_prefix": "cal_06_june",
     },
     {
         "num": 7,
         "name": "July",
+        "abbr": "Jul",
         "theme": "Three Years, Still Choosing You",
-        "tagline": "Since 2024, still you",
-        "note": "Tiga tahun bareng kamu rasanya cepet banget, tapi penuh momen yang nggak mau aku lupain—dari hal receh sampai pas kamu beliin cincin. Makasih ya udah tetep di sini. I'd still choose you, every time.",
-        "qr_title": "Anniversary Surprise",
-        "qr_teaser": "Surat buka 1 Jul · Voucher buka 21 Jul",
-        "unlock": "1 Jul & 21 Jul 2027",
+        "tagline": "3 years down, a lifetime to go.",
+        "note": "Tiga tahun sudah kita berjalan bersama. Banyak hal yang berubah, banyak cerita yang kita lewati, dan masih banyak hal yang ingin kita bangun bersama. Terima kasih sudah menjadi bagian dari perjalanan ini. Semoga setelah tiga tahun, dan di tahun-tahun berikutnya, kita tetap saling memilih.",
+        "goal_q": "Apa satu hal yang ingin kamu capai bulan ini?",
+        "review_q": "Apa momen paling berkesan yang kita ciptakan bulan ini?",
+        "qr_kicker": "♥ 21 JUL · OUR THIRD ANNIVERSARY",
+        "qr_sub": "Three years of us.",
+        "qr_teaser": "An anniversary surprise, obviously.",
+        "unlock": "Letter 1 Jul · Voucher 21 Jul",
+        "doodle": DOODLE_HEART,
+        "photo_prefix": "cal_07_july",
     },
     {
         "num": 8,
         "name": "August",
+        "abbr": "Aug",
         "theme": "Room to Explore",
-        "tagline": "Curiosity and new experiences",
-        "note": "Bulan ini waktunya cari pengalaman baru, kulineran random, atau ke tempat yang belum pernah kita coba. Kamu suka nakalll bikin gemes, tapi tetep partner jalan paling seru.",
-        "qr_title": "Monthly Surprise",
-        "qr_teaser": "Surat bulan ini + voucher spesial",
-        "unlock": "Unlocks 1 Aug 2027",
+        "tagline": "There is still so much out there.",
+        "note": "Jangan pernah kehilangan rasa penasaranmu. Tetap belajar, mencoba, berdiskusi, dan menemukan hal-hal baru. Dunia masih punya banyak cerita untuk kamu jelajahi.",
+        "goal_q": "Pengalaman baru apa yang ingin kamu coba?",
+        "review_q": "Apa hal baru yang kamu pelajari bulan ini?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "An invitation to make a new memory.",
+        "unlock": "Unlocks 1 Aug",
+        "doodle": DOODLE_PLANE,
+        "photo_prefix": "cal_08_august",
     },
     {
         "num": 9,
         "name": "September",
+        "abbr": "Sep",
         "theme": "Stay Grounded",
-        "tagline": "Rest is part of the journey",
-        "note": "Kalau pikiran lagi penuh, berhenti sebentar, minum kopi, tarik napas. Makasih ya udah selalu inget small things about me—sekarang giliran kamu juga jaga diri baik-baik.",
-        "qr_title": "Monthly Surprise",
-        "qr_teaser": "Surat bulan ini + voucher spesial",
-        "unlock": "Unlocks 1 Sep 2027",
+        "tagline": "You can be ambitious and still take a breath.",
+        "note": "Kalau pikiranmu sedang penuh, nggak apa-apa mengambil waktu untuk diri sendiri. Kamu nggak harus menyelesaikan semuanya sendirian. Don't forget to take a breath.",
+        "goal_q": "Apa yang ingin kamu lakukan untuk menjaga keseimbangan hidup?",
+        "review_q": "Apakah kamu sudah cukup memberi waktu untuk beristirahat?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "A little pause from your busy mind.",
+        "unlock": "Unlocks 1 Sep",
+        "doodle": DOODLE_SPARKLE,
+        "photo_prefix": "cal_09_september",
     },
     {
         "num": 10,
         "name": "October",
+        "abbr": "Oct",
         "theme": "The Things That Matter",
-        "tagline": "Simple joys and favorite people",
-        "note": "Di tengah sibuknya hari, inget hal-hal kecil yang bikin kamu senyum. Kadang kamu bilang 'tak jual', tapi aku tau ujung-ujungnya tetep balik nyariin aku kan. Jangan jauh-jauh ya.",
-        "qr_title": "Monthly Surprise",
-        "qr_teaser": "Surat bulan ini + voucher spesial",
-        "unlock": "Unlocks 1 Oct 2027",
+        "tagline": "Success means more when you have someone to share it with.",
+        "note": "Jangan sampai terlalu sibuk mengejar masa depan hingga lupa menikmati hari ini. Semoga selalu ada waktu untuk makanan favorit, tawa sederhana, dan orang-orang tersayang.",
+        "goal_q": "Hal apa yang ingin lebih kamu prioritaskan?",
+        "review_q": "Momen sederhana apa yang paling membahagiakan?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "A little reminder of the good things in life.",
+        "unlock": "Unlocks 1 Oct",
+        "doodle": DOODLE_HEART,
+        "photo_prefix": "cal_10_october",
     },
     {
         "num": 11,
         "name": "November",
+        "abbr": "Nov",
         "theme": "Look How Far You've Come",
-        "tagline": "Pause and be proud",
-        "note": "Coba lihat ke belakang sebentar—udah jauh banget langkahmu dari awal tahun. Apa pun yang belum tercapai nggak apa-apa, kamu udah hebat banget sampai di titik ini.",
-        "qr_title": "Monthly Surprise",
-        "qr_teaser": "Surat bulan ini + voucher spesial",
-        "unlock": "Unlocks 1 Nov 2027",
+        "tagline": "You are closer than the person you used to be.",
+        "note": "Lihat sejauh apa kamu sudah berjalan. Mungkin belum semua impian tercapai, tapi kamu sudah melewati banyak hal untuk sampai di sini. Give yourself some credit!",
+        "goal_q": "Apa yang ingin kamu selesaikan sebelum akhir tahun?",
+        "review_q": "Apa perubahan terbesar dalam dirimu tahun ini?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "A little reward before the final chapter.",
+        "unlock": "Unlocks 1 Nov",
+        "doodle": DOODLE_SPARKLE,
+        "photo_prefix": "cal_11_november",
     },
     {
         "num": 12,
         "name": "December",
+        "abbr": "Dec",
         "theme": "A Year Worth Remembering",
-        "tagline": "Grateful for every chapter",
-        "note": "Satu tahun penuh udah kita lewatin bareng. Makasih udah jadi rumah paling nyaman buat aku—aku nggak mau kehilangan kamu, mau kamu ada terus sama aku. Ready for 2028?",
-        "qr_title": "Final Surprise",
-        "qr_teaser": "Surat penutup + voucher spesial akhir tahun",
-        "unlock": "Unlocks 1 Dec 2027",
+        "tagline": "Some chapters deserve to be celebrated.",
+        "note": "Kita sampai di penghujung tahun! Terima kasih sudah terus berusaha dan bertumbuh. Aku senang bisa menyaksikan perjalananmu, dan semoga tahun depan membawa lebih banyak hal baik untukmu.",
+        "goal_q": "Apa yang ingin kamu wujudkan sebelum tahun berakhir?",
+        "review_q": "Apa judul yang akan kamu berikan untuk tahun ini?",
+        "qr_kicker": "Monthly Surprise",
+        "qr_sub": "",
+        "qr_teaser": "The final surprise of the year. Save this one.",
+        "unlock": "Unlocks 1 Dec",
+        "doodle": DOODLE_SPARKLE,
+        "photo_prefix": "cal_12_december",
     },
 ]
+
+
+def find_photo_uri(prefix: str) -> str:
+    matches = sorted(glob.glob(os.path.join(ART_DIR, f"{prefix}_*.jpg")))
+    if not matches:
+        raise FileNotFoundError(f"Missing generated image for {prefix}")
+    path = matches[-1]
+    with open(path, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
 
 def qr_data_uri(url: str) -> str:
@@ -400,9 +248,8 @@ def qr_data_uri(url: str) -> str:
 
 def build_calendar_grid(month_num: int) -> str:
     cal = calendar.Calendar(firstweekday=0).monthdayscalendar(2027, month_num)
-    # Pad to 5 or 6 rows cleanly; use class for row count so vertical spacing stays balanced
     row_cls = "rows-6" if len(cal) == 6 else ("rows-4" if len(cal) == 4 else "rows-5")
-    days_hdr = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+    days_hdr = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     html = [f'<div class="cal-grid {row_cls}">']
     html.append('<div class="cal-row cal-head">')
     for i, d in enumerate(days_hdr):
@@ -422,11 +269,11 @@ def build_calendar_grid(month_num: int) -> str:
             badge = ""
             if month_num == 1 and day == 19:
                 classes.append("special-bday")
-                badge = '<span class="date-tag bday-tag">RAYMOND\'S DAY</span>'
+                badge = '<span class="date-tag bday-tag">RAY\'S DAY</span>'
             elif month_num == 7 and day == 21:
                 classes.append("special-anniv")
                 badge = '<span class="date-tag anniv-tag">♥ OUR THIRD<br/>ANNIVERSARY</span>'
-            # Note: 30 June is intentionally NOT marked per brief!
+            # 30 June intentionally NOT marked per brief
             cls_str = " ".join(classes)
             html.append(
                 f'<div class="{cls_str}"><span class="day-num">{day}</span>{badge}</div>'
@@ -439,83 +286,95 @@ def build_calendar_grid(month_num: int) -> str:
 def build_month_page(m: dict) -> str:
     num = m["num"]
     qr_uri = qr_data_uri(f"{BASE_URL}{num:02d}.html")
+    photo_uri = find_photo_uri(m["photo_prefix"])
     cal_html = build_calendar_grid(num)
-    svg = SVGS[num]
-    bday_banner = ""
-    if num == 1:
-        bday_banner = '<span class="header-pill">19 JAN · HAPPY 22ND BIRTHDAY</span>'
-    elif num == 7:
-        bday_banner = '<span class="header-pill burgundy">21 JUL · ♥ OUR THIRD ANNIVERSARY</span>'
+    tilt_cls = "tilt-right" if num % 2 == 1 else "tilt-left"
+    reminder_html = ""
+    if m.get("reminder"):
+        reminder_html = f"""
+        <div class="reminder-box">
+          <div class="reminder-label">A LITTLE REMINDER</div>
+          <p class="reminder-text">{m['reminder']}</p>
+        </div>
+        """
+    qr_sub_html = f'<div class="qr-sub">{m["qr_sub"]}</div>' if m["qr_sub"] else ""
 
     return f"""
     <section class="page month-page">
       <div class="spiral-zone"></div>
       <div class="page-inner">
-        <header class="month-header">
-          <div class="mh-left">
-            <div class="mh-kicker">2027 &nbsp;·&nbsp; CHAPTER {num:02d} OF 12 &nbsp;·&nbsp; {m['theme'].upper()}</div>
-            <div class="mh-title-row">
+        <!-- LEFT COLUMN: Header + Calendar Grid + Goals & Review -->
+        <div class="col-left">
+          <header class="month-header">
+            <div class="mh-top">
               <h1 class="month-name">{m['name']}</h1>
-              <span class="mh-tagline">{m['tagline']}</span>
+              <span class="year-pill">2027</span>
             </div>
-          </div>
-          <div class="mh-right">
-            {bday_banner}
-            <div class="mh-year">2027</div>
-          </div>
-        </header>
+            <div class="mh-theme">{m['theme']} <span class="theme-heart">♡</span></div>
+            <div class="mh-tagline">{m['tagline']}</div>
+          </header>
 
-        <div class="content-grid">
-          <div class="col-left">
-            <div class="calendar-card">
-              {cal_html}
-            </div>
-
-            <div class="note-card">
-              <div class="note-text-wrap">
-                <div class="section-label">NOTE FROM AIDA</div>
-                <p class="note-body">{m['note']}</p>
-              </div>
-              <div class="note-visual">
-                {svg}
-              </div>
-            </div>
+          <div class="calendar-wrap">
+            {cal_html}
           </div>
 
-          <div class="col-right">
-            <div class="write-card">
-              <div class="write-head">
-                <span class="section-label">MONTHLY GOALS</span>
-                <span class="write-hint">Fill on the 1st</span>
+          <div class="prompts-row">
+            <div class="prompt-col">
+              <div class="prompt-head">
+                <span class="prompt-date">01 {m['abbr']}</span>
+                <span class="prompt-title">Monthly Goals</span>
               </div>
-              <div class="write-lines">
-                <div class="w-line"></div>
-                <div class="w-line"></div>
-                <div class="w-line"></div>
-              </div>
-            </div>
-
-            <div class="write-card">
-              <div class="write-head">
-                <span class="section-label">MONTHLY REVIEW</span>
-                <span class="write-hint">Fill on the 28th</span>
-              </div>
-              <div class="write-lines">
-                <div class="w-line"></div>
-                <div class="w-line"></div>
-                <div class="w-line"></div>
+              <div class="prompt-q">{m['goal_q']}</div>
+              <div class="prompt-lines">
+                <div class="p-line"><span class="p-dot">○</span><span class="p-rule"></span></div>
+                <div class="p-line"><span class="p-dot">○</span><span class="p-rule"></span></div>
+                <div class="p-line"><span class="p-dot">○</span><span class="p-rule"></span></div>
               </div>
             </div>
 
-            <div class="qr-card">
-              <div class="qr-box">
-                <img src="{qr_uri}" alt="QR {m['name']}" />
+            <div class="prompt-divider"></div>
+
+            <div class="prompt-col">
+              <div class="prompt-head">
+                <span class="prompt-date">28 {m['abbr']}</span>
+                <span class="prompt-title">Monthly Review</span>
               </div>
-              <div class="qr-info">
-                <div class="qr-kicker">{m['qr_title'].upper()}</div>
-                <div class="qr-teaser">{m['qr_teaser']}</div>
-                <div class="qr-unlock">{m['unlock']}</div>
+              <div class="prompt-q">{m['review_q']}</div>
+              <div class="prompt-lines">
+                <div class="p-line"><span class="p-dot">○</span><span class="p-rule"></span></div>
+                <div class="p-line"><span class="p-dot">○</span><span class="p-rule"></span></div>
+                <div class="p-line"><span class="p-dot">○</span><span class="p-rule"></span></div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Tilted Polaroid + Personal Note + Navy QR Surprise -->
+        <div class="col-right">
+          <div class="polaroid-area">
+            <div class="doodle-accent">{m['doodle']}</div>
+            <div class="polaroid {tilt_cls}">
+              <div class="polaroid-img-wrap">
+                <img src="{photo_uri}" alt="{m['name']}" />
+              </div>
+            </div>
+          </div>
+
+          <div class="note-area">
+            <div class="note-label">A little note from me</div>
+            <p class="note-body">{m['note']}</p>
+            {reminder_html}
+          </div>
+
+          <div class="qr-card">
+            <div class="qr-text">
+              <div class="qr-kicker">{m['qr_kicker']}</div>
+              {qr_sub_html}
+              <div class="qr-teaser">{m['qr_teaser']}</div>
+              <div class="qr-unlock">{m['unlock']}</div>
+            </div>
+            <div class="qr-box">
+              <img src="{qr_uri}" alt="QR {m['name']}" />
             </div>
           </div>
         </div>
@@ -529,8 +388,8 @@ COVER_HTML = """
   <div class="spiral-zone dark"></div>
   <div class="cover-frame">
     <div class="cover-top">
-      <span class="cover-kicker">DESK CALENDAR · 12 CHAPTERS</span>
-      <span class="cover-kicker">EDITION 2027</span>
+      <span>DESK CALENDAR · 12 CHAPTERS</span>
+      <span>EDITION 2027</span>
     </div>
 
     <div class="cover-center">
@@ -541,23 +400,23 @@ COVER_HTML = """
     </div>
 
     <div class="cover-skyline">
-      <svg viewBox="0 0 600 72" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
-        <line x1="0" y1="70" x2="600" y2="70" stroke="#F5F2EA" stroke-opacity="0.25" stroke-width="1"/>
-        <rect x="28" y="42" width="24" height="28" stroke="#F5F2EA" stroke-opacity="0.22" stroke-width="1"/>
-        <rect x="58" y="26" width="32" height="44" stroke="#F5F2EA" stroke-opacity="0.3" stroke-width="1"/>
-        <rect x="98" y="14" width="26" height="56" stroke="#8B6874" stroke-opacity="0.55" stroke-width="1"/>
-        <line x1="111" y1="4" x2="111" y2="14" stroke="#8B6874" stroke-opacity="0.55" stroke-width="1"/>
-        <rect x="132" y="34" width="36" height="36" stroke="#F5F2EA" stroke-opacity="0.22" stroke-width="1"/>
-        <rect x="176" y="46" width="22" height="24" stroke="#F5F2EA" stroke-opacity="0.18" stroke-width="1"/>
-        <rect x="260" y="36" width="28" height="34" stroke="#F5F2EA" stroke-opacity="0.22" stroke-width="1"/>
-        <rect x="296" y="18" width="34" height="52" stroke="#F5F2EA" stroke-opacity="0.3" stroke-width="1"/>
-        <rect x="338" y="30" width="24" height="40" stroke="#8B6874" stroke-opacity="0.5" stroke-width="1"/>
-        <rect x="424" y="40" width="30" height="30" stroke="#F5F2EA" stroke-opacity="0.2" stroke-width="1"/>
-        <rect x="462" y="22" width="36" height="48" stroke="#F5F2EA" stroke-opacity="0.28" stroke-width="1"/>
-        <rect x="506" y="34" width="28" height="36" stroke="#8B6874" stroke-opacity="0.5" stroke-width="1"/>
-        <rect x="542" y="46" width="26" height="24" stroke="#F5F2EA" stroke-opacity="0.2" stroke-width="1"/>
-        <circle cx="228" cy="24" r="1.5" fill="#F5F2EA" fill-opacity="0.55"/>
-        <circle cx="388" cy="18" r="1.8" fill="#8B6874" fill-opacity="0.8"/>
+      <svg viewBox="0 0 600 68" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+        <line x1="0" y1="66" x2="600" y2="66" stroke="#F5F2EA" stroke-opacity="0.25" stroke-width="1"/>
+        <rect x="28" y="40" width="24" height="26" stroke="#F5F2EA" stroke-opacity="0.22" stroke-width="1"/>
+        <rect x="58" y="24" width="32" height="42" stroke="#F5F2EA" stroke-opacity="0.3" stroke-width="1"/>
+        <rect x="98" y="14" width="26" height="52" stroke="#8B6874" stroke-opacity="0.6" stroke-width="1"/>
+        <line x1="111" y1="4" x2="111" y2="14" stroke="#8B6874" stroke-opacity="0.6" stroke-width="1"/>
+        <rect x="132" y="32" width="36" height="34" stroke="#F5F2EA" stroke-opacity="0.22" stroke-width="1"/>
+        <rect x="176" y="44" width="22" height="22" stroke="#F5F2EA" stroke-opacity="0.18" stroke-width="1"/>
+        <rect x="260" y="34" width="28" height="32" stroke="#F5F2EA" stroke-opacity="0.22" stroke-width="1"/>
+        <rect x="296" y="18" width="34" height="48" stroke="#F5F2EA" stroke-opacity="0.3" stroke-width="1"/>
+        <rect x="338" y="28" width="24" height="38" stroke="#8B6874" stroke-opacity="0.55" stroke-width="1"/>
+        <rect x="424" y="38" width="30" height="28" stroke="#F5F2EA" stroke-opacity="0.2" stroke-width="1"/>
+        <rect x="462" y="20" width="36" height="46" stroke="#F5F2EA" stroke-opacity="0.28" stroke-width="1"/>
+        <rect x="506" y="32" width="28" height="34" stroke="#8B6874" stroke-opacity="0.55" stroke-width="1"/>
+        <rect x="542" y="44" width="26" height="22" stroke="#F5F2EA" stroke-opacity="0.2" stroke-width="1"/>
+        <circle cx="228" cy="22" r="1.5" fill="#F5F2EA" fill-opacity="0.55"/>
+        <circle cx="388" cy="16" r="1.8" fill="#8B6874" fill-opacity="0.85"/>
         <circle cx="520" cy="14" r="1.3" fill="#F5F2EA" fill-opacity="0.45"/>
       </svg>
     </div>
@@ -578,14 +437,13 @@ CLOSING_HTML = """
     <div class="closing-ornament">✦</div>
     <h2 class="closing-quote">“One year. Twelve chapters.<br/>Countless little things worth remembering.”</h2>
     <div class="closing-rule"></div>
-    <p class="closing-note">Happy 22nd birthday, Raymond. Terima kasih sudah selalu jadi bagian terbaik dari hari-hariku.</p>
     <div class="closing-sign">With love, Aida</div>
   </div>
 </section>
 """
 
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500;1,600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
 
 :root {
   --navy: #040426;
@@ -593,7 +451,7 @@ CSS = """
   --silver: #D5D6DC;
   --white: #FFFFFF;
   --burgundy: #8B6874;
-  --ink-muted: #55586B;
+  --ink-soft: #434659;
 }
 
 @page {
@@ -631,14 +489,14 @@ html, body {
   break-after: auto;
 }
 
-/* Safe zone for top spiral binding (11.5mm) */
+/* Safe zone for top spiral binding */
 .spiral-zone {
   height: 11.5mm;
   width: 100%;
-  border-bottom: 0.25mm solid rgba(4, 4, 38, 0.08);
+  border-bottom: 0.2mm solid rgba(4, 4, 38, 0.06);
 }
 .spiral-zone.dark {
-  border-bottom: 0.25mm solid rgba(245, 242, 234, 0.12);
+  border-bottom: 0.2mm solid rgba(245, 242, 234, 0.12);
 }
 
 /* ==================== COVER PAGE ==================== */
@@ -710,12 +568,11 @@ html, body {
   font-style: italic;
   font-size: 12.5pt;
   color: var(--silver);
-  letter-spacing: 0.02em;
 }
 
 .cover-skyline {
   width: 100%;
-  height: 22mm;
+  height: 21mm;
   padding: 0 2mm;
 }
 .cover-skyline svg {
@@ -723,122 +580,89 @@ html, body {
   height: 100%;
 }
 
-/* ==================== MONTH PAGES ==================== */
+/* ==================== MONTH PAGES (Reference Mockup Inspired) ==================== */
 .page-inner {
   height: calc(148mm - 11.5mm);
-  padding: 4.5mm 9.5mm 7.5mm;
+  padding: 4.5mm 9.5mm 7mm;
+  display: grid;
+  grid-template-columns: 112mm 1fr;
+  gap: 6.5mm;
+}
+
+/* LEFT COLUMN */
+.col-left {
   display: flex;
   flex-direction: column;
-  gap: 3.5mm;
+  justify-content: space-between;
+  min-height: 0;
 }
 
 .month-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding-bottom: 2.8mm;
-  border-bottom: 0.5mm solid var(--navy);
-  min-height: 16.5mm;
+  padding-bottom: 2.2mm;
 }
 
-.mh-kicker {
-  font-size: 6.3pt;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  color: var(--burgundy);
-  margin-bottom: 1mm;
-}
-
-.mh-title-row {
-  display: flex;
-  align-items: baseline;
-  gap: 3.5mm;
-}
-
-.month-name {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 24pt;
-  font-weight: 700;
-  line-height: 0.92;
-  color: var(--navy);
-  letter-spacing: 0.01em;
-}
-
-.mh-tagline {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-style: italic;
-  font-size: 10.5pt;
-  color: var(--ink-muted);
-}
-
-.mh-right {
+.mh-top {
   display: flex;
   align-items: center;
   gap: 3mm;
 }
 
-.header-pill {
-  background: var(--navy);
-  color: var(--ivory);
-  font-size: 5.8pt;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  padding: 1.3mm 2.8mm;
-  border-radius: 99px;
-}
-
-.header-pill.burgundy {
-  background: var(--burgundy);
-  color: var(--white);
-}
-
-.mh-year {
+.month-name {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 15pt;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-style: italic;
+  font-size: 27pt;
+  font-weight: 700;
+  line-height: 0.88;
   color: var(--navy);
 }
 
-/* Main 2-column content area */
-.content-grid {
+.year-pill {
+  background: var(--navy);
+  color: var(--ivory);
+  font-size: 7.5pt;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 1.1mm 3mm;
+  border-radius: 99px;
+  margin-top: 1mm;
+}
+
+.mh-theme {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 12pt;
+  font-weight: 600;
+  color: var(--navy);
+  margin-top: 1.4mm;
+  line-height: 1.1;
+}
+
+.theme-heart {
+  color: var(--burgundy);
+  font-style: normal;
+  font-size: 10pt;
+}
+
+.mh-tagline {
+  font-size: 6.6pt;
+  font-style: italic;
+  color: var(--burgundy);
+  margin-top: 0.7mm;
+}
+
+/* Calendar Grid */
+.calendar-wrap {
   flex: 1;
-  display: grid;
-  grid-template-columns: 112mm 1fr;
-  gap: 5.5mm;
-  min-height: 0;
-}
-
-.col-left {
   display: flex;
   flex-direction: column;
-  gap: 3.5mm;
-  min-height: 0;
-}
-
-.col-right {
-  display: flex;
-  flex-direction: column;
-  gap: 3.2mm;
-  min-height: 0;
-}
-
-/* Calendar Grid (Primary Functional Element) */
-.calendar-card {
-  background: var(--white);
-  border: 0.3mm solid var(--silver);
-  border-radius: 2.2mm;
-  padding: 3mm 3.5mm 2.8mm;
-  flex: 1.58;
-  display: flex;
-  flex-direction: column;
+  justify-content: center;
+  padding: 1mm 0 2mm;
 }
 
 .cal-grid {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  justify-content: space-between;
+  width: 100%;
 }
 
 .cal-row {
@@ -848,17 +672,17 @@ html, body {
 }
 
 .cal-head {
-  padding-bottom: 1.6mm;
-  margin-bottom: 0.8mm;
-  border-bottom: 0.25mm solid var(--silver);
+  padding-bottom: 1.5mm;
+  margin-bottom: 1.2mm;
+  border-bottom: 0.45mm solid var(--navy);
 }
 
 .cal-dow {
   text-align: center;
-  font-size: 6.2pt;
+  font-size: 6.8pt;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--ink-muted);
+  letter-spacing: 0.06em;
+  color: var(--navy);
 }
 
 .cal-dow.sun {
@@ -870,17 +694,20 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 9.8mm;
-  position: relative;
+  height: 10.6mm;
   border-radius: 1.6mm;
 }
 
 .rows-6 .cal-cell {
-  height: 8.2mm;
+  height: 8.8mm;
+}
+
+.rows-4 .cal-cell {
+  height: 12.2mm;
 }
 
 .day-num {
-  font-size: 10.5pt;
+  font-size: 10.8pt;
   font-weight: 600;
   color: var(--navy);
   line-height: 1;
@@ -896,195 +723,291 @@ html, body {
 .cal-cell.special-bday .day-num {
   color: var(--white);
   font-size: 9.5pt;
-  margin-top: -1.2mm;
+  margin-top: -0.6mm;
 }
 
 .cal-cell.special-anniv {
-  background: rgba(139, 104, 116, 0.14);
+  background: rgba(139, 104, 116, 0.16);
   border: 0.35mm solid var(--burgundy);
 }
 .cal-cell.special-anniv .day-num {
   color: var(--navy);
   font-size: 9pt;
-  margin-top: -0.6mm;
+  margin-top: -0.5mm;
 }
 
 .date-tag {
-  font-size: 3.7pt;
+  font-size: 3.4pt;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.05;
   text-align: center;
   margin-top: 0.5mm;
-  white-space: nowrap;
 }
 
 .bday-tag {
   color: var(--ivory);
-  font-size: 3.5pt;
 }
 
 .anniv-tag {
   color: var(--burgundy);
-  font-size: 3.1pt;
-  letter-spacing: 0.02em;
-  line-height: 1.08;
-  white-space: normal;
+  font-size: 3pt;
+  letter-spacing: 0.01em;
 }
 
-/* Personal Note + Editorial Vector Illustration */
-.note-card {
-  background: var(--white);
-  border: 0.3mm solid var(--silver);
-  border-left: 1.1mm solid var(--navy);
-  border-radius: 2.2mm;
-  padding: 3mm 3.2mm 3mm 4mm;
-  flex: 1;
+/* Bottom Left: Monthly Goals & Monthly Review Side-by-Side */
+.prompts-row {
   display: grid;
-  grid-template-columns: 1fr 29mm;
-  gap: 3mm;
-  align-items: center;
+  grid-template-columns: 1fr 0.3mm 1fr;
+  gap: 3.5mm;
+  padding-top: 2.5mm;
+  border-top: 0.3mm solid var(--silver);
 }
 
-.section-label {
-  font-size: 6pt;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--navy);
-  text-transform: uppercase;
+.prompt-divider {
+  background: var(--silver);
+  width: 0.3mm;
+  height: 100%;
 }
 
-.note-text-wrap {
+.prompt-col {
   display: flex;
   flex-direction: column;
+}
+
+.prompt-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1.8mm;
+  margin-bottom: 0.8mm;
+}
+
+.prompt-date {
+  font-size: 6.8pt;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.prompt-title {
+  font-size: 6.4pt;
+  font-weight: 600;
+  color: var(--burgundy);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.prompt-q {
+  font-size: 5.9pt;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  font-style: italic;
+  min-height: 5.6mm;
+  margin-bottom: 1.5mm;
+}
+
+.prompt-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3.8mm;
+}
+
+.p-line {
+  display: flex;
+  align-items: flex-end;
   gap: 1.5mm;
 }
 
-.note-body {
-  font-size: 7.4pt;
-  line-height: 1.5;
-  color: #22243A;
-  font-weight: 400;
+.p-dot {
+  font-size: 5.5pt;
+  color: var(--navy);
+  line-height: 1;
+  margin-bottom: -0.3mm;
 }
 
-.note-visual {
-  width: 29mm;
-  height: 29mm;
+.p-rule {
+  flex: 1;
+  border-bottom: 0.3mm solid #B8BAC4;
+  height: 2.2mm;
+}
+
+/* RIGHT COLUMN */
+.col-right {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.8mm;
+  min-height: 0;
 }
 
-.note-visual svg {
+/* Polaroid Frame */
+.polaroid-area {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1.5mm 2mm 1mm;
+}
+
+.doodle-accent {
+  position: absolute;
+  left: 0.5mm;
+  top: 2mm;
+  width: 7mm;
+  height: 7mm;
+  z-index: 2;
+}
+.doodle-accent svg {
   width: 100%;
   height: 100%;
 }
 
-/* Writable Goals & Review Cards */
-.write-card {
+.polaroid {
+  width: 56mm;
   background: var(--white);
-  border: 0.3mm solid var(--silver);
-  border-radius: 2.2mm;
-  padding: 2.8mm 3.5mm 3mm;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  padding: 2mm 2mm 4.2mm 2mm;
+  box-shadow: 0 2.2mm 5.5mm rgba(4, 4, 38, 0.14), 0 0.4mm 1mm rgba(4, 4, 38, 0.08);
+  border: 0.2mm solid rgba(213, 214, 220, 0.7);
 }
 
-.write-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 1.5mm;
+.polaroid.tilt-right {
+  transform: rotate(2deg);
 }
 
-.write-hint {
-  font-size: 5.8pt;
-  color: var(--burgundy);
-  font-weight: 500;
-  font-style: italic;
+.polaroid.tilt-left {
+  transform: rotate(-1.8deg);
 }
 
-.write-lines {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-top: 2mm;
-}
-
-.w-line {
+.polaroid-img-wrap {
   width: 100%;
-  border-bottom: 0.3mm solid var(--silver);
-  height: 6.2mm;
+  height: 36mm;
+  overflow: hidden;
+  background: var(--silver);
 }
 
-/* Monthly Surprise Navy QR Card */
+.polaroid-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Personal Note Area */
+.note-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 1mm;
+}
+
+.note-label {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 9pt;
+  font-weight: 600;
+  color: var(--burgundy);
+  margin-bottom: 1mm;
+}
+
+.note-body {
+  font-size: 6.7pt;
+  line-height: 1.48;
+  color: var(--navy);
+  font-weight: 400;
+}
+
+.reminder-box {
+  margin-top: 2mm;
+  padding-top: 1.6mm;
+  border-top: 0.25mm dashed var(--burgundy);
+}
+
+.reminder-label {
+  font-size: 5.2pt;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--burgundy);
+  margin-bottom: 0.5mm;
+}
+
+.reminder-text {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 7.8pt;
+  line-height: 1.28;
+  color: var(--navy);
+}
+
+/* Midnight Navy QR Surprise Box */
 .qr-card {
   background: var(--navy);
   color: var(--ivory);
-  border-radius: 2.4mm;
-  padding: 3mm 3.5mm;
-  flex: 1.02;
+  border-radius: 2.5mm;
+  padding: 2.8mm 3mm;
   display: flex;
   align-items: center;
-  gap: 3.5mm;
+  justify-content: space-between;
+  gap: 2.8mm;
+}
+
+.qr-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8mm;
+}
+
+.qr-kicker {
+  font-size: 5.8pt;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ivory);
+}
+
+.qr-sub {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 7.8pt;
+  color: var(--silver);
+  line-height: 1.15;
+}
+
+.qr-teaser {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 9pt;
+  line-height: 1.2;
+  color: var(--white);
+}
+
+.qr-unlock {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 0.8mm;
+  font-size: 5pt;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ivory);
+  background: rgba(139, 104, 116, 0.5);
+  padding: 0.6mm 1.8mm;
+  border-radius: 99px;
 }
 
 .qr-box {
-  width: 25.5mm;
-  height: 25.5mm;
+  width: 22mm;
+  height: 22mm;
   background: var(--white);
-  border-radius: 1.6mm;
-  padding: 1.2mm;
+  border-radius: 1.5mm;
+  padding: 1mm;
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .qr-box img {
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.qr-info {
-  display: flex;
-  flex-direction: column;
-  gap: 1.3mm;
-  min-width: 0;
-}
-
-.qr-kicker {
-  font-size: 5.8pt;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--silver);
-}
-
-.qr-teaser {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 10pt;
-  line-height: 1.22;
-  color: var(--white);
-  font-weight: 500;
-}
-
-.qr-unlock {
-  display: inline-block;
-  align-self: flex-start;
-  margin-top: 0.6mm;
-  font-size: 5.6pt;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ivory);
-  background: rgba(139, 104, 116, 0.45);
-  border: 0.25mm solid rgba(245, 242, 234, 0.28);
-  padding: 0.8mm 2mm;
-  border-radius: 99px;
 }
 
 /* ==================== CLOSING PAGE ==================== */
@@ -1141,14 +1064,6 @@ html, body {
   height: 0.45mm;
   background: var(--burgundy);
   margin: 6mm auto 5.5mm;
-}
-
-.closing-note {
-  font-size: 8.5pt;
-  line-height: 1.6;
-  color: var(--ink-muted);
-  max-width: 115mm;
-  margin-bottom: 5mm;
 }
 
 .closing-sign {
